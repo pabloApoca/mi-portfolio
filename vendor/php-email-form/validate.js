@@ -105,19 +105,30 @@ jQuery(document).ready(function($) {
     this_form.find('.error-message').slideUp();
     this_form.find('.loading').slideDown();
     
+    // Envio via FormSubmit (https://formsubmit.co), que responde JSON
+    var isEnglish = document.documentElement.lang === 'en';
+    var errorText = isEnglish
+      ? 'The message could not be sent. Please try again or write to me by email.'
+      : 'No se pudo enviar el mensaje. Probá de nuevo o escribime por email.';
+
     $.ajax({
       type: "POST",
       url: action,
       data: str,
-      success: function(msg) {
-        if (msg == 'OK') {
-          this_form.find('.loading').slideUp();
+      dataType: 'json',
+      headers: { 'Accept': 'application/json' },
+      success: function(res) {
+        this_form.find('.loading').slideUp();
+        if (res && (res.success === true || res.success === 'true')) {
           this_form.find('.sent-message').slideDown();
-          this_form.find("input:not(input[type=submit]), textarea").val('');
+          this_form.find("input:not([type=hidden]):not([type=submit]), textarea").val('');
         } else {
-          this_form.find('.loading').slideUp();
-          this_form.find('.error-message').slideDown().html(msg);
+          this_form.find('.error-message').slideDown().html((res && res.message) || errorText);
         }
+      },
+      error: function() {
+        this_form.find('.loading').slideUp();
+        this_form.find('.error-message').slideDown().text(errorText);
       }
     });
     return false;
